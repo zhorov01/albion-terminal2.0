@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Albion Trading Terminal Elite</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        [data-bs-theme="dark"] {
+            --bs-body-bg: #121212;
+            --bs-body-color: #f1f1f1;
+            --bs-tertiary-bg: #1e1e1e;
+            --bs-border-color: #333333;
+            --bs-primary: #4daafc;
+            --btn-scan-bg: #238636;
+        }
+        
+        [data-bs-theme="light"] {
+            --bs-body-bg: #f8f9fa;
+            --bs-body-color: #212529;
+            --bs-tertiary-bg: #ffffff;
+            --bs-border-color: #dee2e6;
+            --bs-primary: #0d6efd;
+            --btn-scan-bg: #198754;
+        }
+
+        body { font-family: 'Nunito', sans-serif; transition: background-color 0.2s, color 0.2s; overflow-x: hidden; }
+        .brand-logo { width: 32px; height: 32px; margin-right: 10px; filter: drop-shadow(0 0 3px var(--bs-primary)); }
+        .sidebar { height: 100vh; overflow-y: auto; border-right: 1px solid var(--bs-border-color); position: sticky; top: 0; }
+        .main-content { height: 100vh; overflow-y: hidden; display: flex; flex-direction: column; }
+        
+        @media (max-width: 767.98px) {
+            .sidebar { height: auto; position: relative; border-bottom: 1px solid var(--bs-border-color); padding-bottom: 15px; }
+            .main-content { height: auto; overflow-y: visible; }
+        }
+        
+        .btn-animated { transition: transform 0.1s ease; }
+        .btn-animated:active { transform: scale(0.96); }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        
+        th.sortable { cursor: pointer; user-select: none; transition: background-color 0.2s; }
+        th.sortable:hover { background-color: rgba(255, 255, 255, 0.1); }
+        th.sortable::after { content: " ↕"; opacity: 0.3; font-size: 0.8em; }
+        th.sortable.asc::after { content: " ↑"; opacity: 1; color: var(--bs-primary); }
+        th.sortable.desc::after { content: " ↓"; opacity: 1; color: var(--bs-primary); }
+
+        .table-hover tbody tr { transition: transform 0.15s ease, filter 0.2s; cursor: pointer; }
+        .table-hover tbody tr:hover { transform: translateX(3px); filter: brightness(1.2); }
+        
+        /* ЧИСТЫЕ ЦВЕТА ГОРОДОВ АЛЬБИОНА (без грязи) */
+        [data-bs-theme="dark"] .city-martlock td { background-color: rgba(0, 168, 255, 0.08) !important; border-left: 3px solid #00a8ff; }
+        [data-bs-theme="dark"] .city-lymhurst td { background-color: rgba(76, 209, 55, 0.08) !important; border-left: 3px solid #4cd137; }
+        [data-bs-theme="dark"] .city-bridgewatch td { background-color: rgba(255, 159, 67, 0.08) !important; border-left: 3px solid #ff9f43; }
+        [data-bs-theme="dark"] .city-thetford td { background-color: rgba(156, 136, 255, 0.08) !important; border-left: 3px solid #9c88ff; }
+        [data-bs-theme="dark"] .city-fortsterling td { background-color: rgba(245, 246, 250, 0.05) !important; border-left: 3px solid #f5f6fa; }
+        [data-bs-theme="dark"] .city-caerleon td { background-color: rgba(232, 65, 24, 0.08) !important; border-left: 3px solid #e84118; }
+
+        /* Светлая тема городов */
+        [data-bs-theme="light"] .city-martlock td { border-left: 4px solid #00a8ff; background-color: rgba(0, 168, 255, 0.05) !important; }
+        [data-bs-theme="light"] .city-lymhurst td { border-left: 4px solid #4cd137; background-color: rgba(76, 209, 55, 0.05) !important; }
+        [data-bs-theme="light"] .city-bridgewatch td { border-left: 4px solid #ff9f43; background-color: rgba(255, 159, 67, 0.05) !important; }
+        [data-bs-theme="light"] .city-thetford td { border-left: 4px solid #9c88ff; background-color: rgba(156, 136, 255, 0.05) !important; }
+        [data-bs-theme="light"] .city-fortsterling td { border-left: 4px solid #adb5bd; background-color: rgba(173, 181, 189, 0.05) !important; }
+        [data-bs-theme="light"] .city-caerleon td { border-left: 4px solid #e84118; background-color: rgba(232, 65, 24, 0.05) !important; }
+
+        /* ТОПОВЫЕ СДЕЛКИ: Только светящийся текст, фон не трогаем! */
+        .profit-gold { color: #ffd700 !important; font-weight: 800 !important; text-shadow: 0 0 8px rgba(255, 215, 0, 0.4); }
+        
+        .photo-box { text-align: center; padding: 10px; border-radius: 8px; transition: background-color 0.3s; }
+        #item-image { max-width: 100%; height: 110px; display: none; margin: 0 auto; filter: drop-shadow(0px 3px 6px rgba(0,0,0,0.5)); animation: popIn 0.3s ease-out; }
+        
+        .cat-group { padding: 10px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 1.05em; border: 1px solid var(--bs-border-color); font-weight: 600; }
+        .form-check-input { width: 1.2em; height: 1.2em; margin-top: 0.15em; cursor: pointer; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bs-body-bg); }
+        ::-webkit-scrollbar-thumb { background: #555; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--bs-primary); }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <div class="col-md-3 col-lg-3 sidebar bg-tertiary p-3">
+            
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center">
+                    <svg class="brand-logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="12" cy="12" r="10" stroke="#ffd700" stroke-width="2.5"/>
+                        <path d="M12 6V18M12 6L9 9M12 6L15 9" stroke="#ffd700" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M9 15H15" stroke="#ffd700" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                    <h5 class="text-primary fw-bold mb-0" style="letter-spacing: 1px;" data-i18n="title">TERMINAL</h5>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-outline-secondary border-0" onclick="setLang('en')">🇬🇧</button>
+                    <button class="btn btn-sm btn-outline-secondary border-0" onclick="setLang('ru')">🇷🇺</button>
+                    <button class="btn btn-sm btn-outline-secondary border-0" onclick="setLang('uk')">🇺🇦</button>
+                    <div class="vr mx-1"></div>
+                    <button id="themeToggle" class="btn btn-sm btn-outline-secondary btn-animated border-0 fs-5" onclick="toggleTheme()">☀️</button>
+                    <button class="btn btn-sm btn-outline-primary d-md-none btn-animated" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarContent">☰</button>
+                </div>
+            </div>
+            
+            <div class="collapse d-md-block" id="sidebarContent">
+                <button class="btn btn-animated w-100 fw-bold py-2 mb-3 shadow-sm fs-5" style="background-color: var(--btn-scan-bg); color: white;" onclick="startScan()" id="scanBtn" data-i18n="scan_btn">🚀 ПОИСК СДЕЛОК</button>
+
+                <div class="photo-box bg-body border mb-3">
+                    <span class="text-primary small fw-bold" id="item-name" data-i18n="click_deal">Кликни по сделке</span>
+                    <img id="item-image" src="" alt="Item">
+                </div>
+
+                <div class="form-check form-switch mb-3 border-bottom border-secondary pb-3">
+                    <input class="form-check-input ms-1" type="checkbox" id="premiumCheck" checked>
+                    <label class="form-check-label text-success fw-bold ms-2" for="premiumCheck" data-i18n="premium">👑 Премиум (Налог 6.5%)</label>
+                </div>
+
+                <div class="row gx-2 mb-3">
+                    <div class="col-4">
+                        <label class="small text-muted fw-bold mb-1" data-i18n="min_profit">Мин. Профит:</label>
+                        <input type="number" id="min_profit" class="form-control form-control-sm bg-body text-body fw-bold" value="3000">
+                    </div>
+                    <div class="col-4">
+                        <label class="small text-muted fw-bold mb-1" data-i18n="max_age">Свежесть (м):</label>
+                        <input type="number" id="max_age" class="form-control form-control-sm bg-body text-body fw-bold" value="15">
+                    </div>
+                    <div class="col-4">
+                        <label class="small text-muted fw-bold mb-1 text-warning" data-i18n="min_vol">Мин. Продаж:</label>
+                        <input type="number" id="min_vol" class="form-control form-control-sm bg-body text-body fw-bold" value="5">
+                    </div>
+                </div>
+
+                <div class="border p-2 rounded mb-3 small bg-body">
+                    <div id="tiers" class="mb-2 d-flex gap-2 flex-wrap align-items-center fw-bold">
+                        <span class="badge bg-secondary fs-6" data-i18n="tier">Тир:</span>
+                        <input class="form-check-input" type="checkbox" value="4" checked> 4
+                        <input class="form-check-input" type="checkbox" value="5" checked> 5
+                        <input class="form-check-input" type="checkbox" value="6" checked> 6
+                        <input class="form-check-input" type="checkbox" value="7"> 7
+                        <input class="form-check-input" type="checkbox" value="8"> 8
+                    </div>
+                    <div id="enchants" class="d-flex gap-2 flex-wrap align-items-center fw-bold">
+                        <span class="badge bg-secondary fs-6" data-i18n="enchant">Зачар:</span>
+                        <input class="form-check-input" type="checkbox" value="0" checked> .0
+                        <input class="form-check-input" type="checkbox" value="1" checked> .1
+                        <input class="form-check-input" type="checkbox" value="2" checked> .2
+                        <input class="form-check-input" type="checkbox" value="3"> .3
+                        <input class="form-check-input" type="checkbox" value="4"> .4
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="text-muted fw-bold mb-0" data-i18n="categories">Категории:</label>
+                    <div>
+                        <button class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold btn-animated" onclick="toggleCats(true)" data-i18n="btn_all">Всё</button>
+                        <button class="btn btn-sm btn-outline-danger py-0 px-2 fw-bold btn-animated" onclick="toggleCats(false)" data-i18n="btn_none">Сброс</button>
+                    </div>
+                </div>
+                
+                <div id="categories-container"></div>
+            </div>
+        </div>
+
+        <div class="col-md-9 col-lg-9 p-3 main-content bg-body">
+            <ul class="nav nav-tabs nav-fill mb-2 border-bottom" id="marketTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active py-2 fw-bold text-body fs-5" id="flip-tab" data-bs-toggle="tab" data-bs-target="#flip" type="button" data-i18n="tab_flip">🔄 ФЛИП (В одном городе)</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link py-2 fw-bold text-body fs-5" id="transport-tab" data-bs-toggle="tab" data-bs-target="#transport" type="button" data-i18n="tab_trans">🚚 ПЕРЕВОЗКИ (Маршруты)</button>
+                </li>
+            </ul>
+
+            <div class="tab-content flex-grow-1 overflow-hidden">
+                <div class="tab-pane fade show active h-100" id="flip">
+                    <div class="table-responsive bg-tertiary rounded border shadow-sm h-100">
+                        <table class="table table-hover align-middle mb-0 text-center table-bordered border-secondary">
+                            <thead class="table-dark sticky-top fs-6">
+                                <tr>
+                                    <th class="text-start sortable" onclick="sortTable('flipTable', 0, false)" data-i18n="th_item">Предмет</th>
+                                    <th class="sortable" onclick="sortTable('flipTable', 1, false)" data-i18n="th_city">Город</th>
+                                    <th class="sortable" onclick="sortTable('flipTable', 2, true)" data-i18n="th_buy">Купить</th>
+                                    <th class="sortable" onclick="sortTable('flipTable', 3, true)" data-i18n="th_sell">Продать</th>
+                                    <th class="sortable" onclick="sortTable('flipTable', 4, true)" data-i18n="th_profit">💰 Профит</th>
+                                    <th class="sortable" onclick="sortTable('flipTable', 5, true)">%</th>
+                                    <th class="sortable" onclick="sortTable('flipTable', 6, true)" data-i18n="th_vol">📦 Шт/Д</th>
+                                    <th class="sortable" onclick="sortTable('flipTable', 7, false, true)" data-i18n="th_time">🕒 Время</th>
+                                </tr>
+                            </thead>
+                            <tbody id="flipTable" class="fw-medium"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade h-100" id="transport">
+                    <div class="table-responsive bg-tertiary rounded border shadow-sm h-100">
+                        <table class="table table-hover align-middle mb-0 text-center table-bordered border-secondary">
+                            <thead class="table-dark sticky-top fs-6">
+                                <tr>
+                                    <th class="text-start sortable" onclick="sortTable('transportTable', 0, false)" data-i18n="th_item">Предмет</th>
+                                    <th class="sortable" onclick="sortTable('transportTable', 1, false)" data-i18n="th_route">Маршрут</th>
+                                    <th class="sortable" onclick="sortTable('transportTable', 2, true)" data-i18n="th_buy_here">Купить тут</th>
+                                    <th class="sortable" onclick="sortTable('transportTable', 3, true)" data-i18n="th_sell_there">Продать там</th>
+                                    <th class="sortable" onclick="sortTable('transportTable', 4, true)" data-i18n="th_profit">💰 Профит</th>
+                                    <th class="sortable" onclick="sortTable('transportTable', 5, true)">%</th>
+                                    <th class="sortable" onclick="sortTable('transportTable', 6, true)" data-i18n="th_vol">📦 Шт/Д</th>
+                                    <th class="sortable" onclick="sortTable('transportTable', 7, false, true)" data-i18n="th_time">🕒 Время</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transportTable" class="fw-medium"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleTheme() {
+        const html = document.documentElement;
+        const currentTheme = html.getAttribute('data-bs-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-bs-theme', newTheme);
+        const btn = document.getElementById('themeToggle');
+        btn.innerText = newTheme === 'dark' ? '☀️' : '🌙';
+    }
+
+    const dict = {
+        "en": {
+            "title": "TERMINAL", "scan_btn": "🚀 SCAN MARKET", "click_deal": "Click on a deal",
+            "premium": "👑 Premium (6.5% Tax)", "min_profit": "Min Profit:", "max_age": "Max Age (m):", "min_vol": "Min Vol/Day:",
+            "tier": "Tier:", "enchant": "Enchant:", "categories": "Categories:", "btn_all": "All", "btn_none": "Clear",
+            "tab_flip": "🔄 FLIP (Same City)", "tab_trans": "🚚 TRANSPORT (City to City)",
+            "th_item": "Item", "th_city": "City", "th_route": "Route", "th_buy": "Buy", "th_sell": "Sell",
+            "th_buy_here": "Buy Here", "th_sell_there": "Sell There", "th_profit": "💰 Profit", "th_vol": "📦 Vol/Day", "th_time": "🕒 Time"
+        },
+        "ru": {
+            "title": "ТЕРМИНАЛ", "scan_btn": "🚀 ПОИСК СДЕЛОК", "click_deal": "Кликни по сделке",
+            "premium": "👑 Премиум (Налог 6.5%)", "min_profit": "Мин. Профит:", "max_age": "Свежесть (м):", "min_vol": "Мин. Продаж:",
+            "tier": "Тир:", "enchant": "Зачар:", "categories": "Категории:", "btn_all": "Всё", "btn_none": "Сброс",
+            "tab_flip": "🔄 ФЛИП (В одном городе)", "tab_trans": "🚚 ПЕРЕВОЗКИ (Маршруты)",
+            "th_item": "Предмет", "th_city": "Город", "th_route": "Маршрут", "th_buy": "Купить", "th_sell": "Продать",
+            "th_buy_here": "Купить тут", "th_sell_there": "Продать там", "th_profit": "💰 Профит", "th_vol": "📦 Шт/Д", "th_time": "🕒 Время"
+        },
+        "uk": {
+            "title": "ТЕРМІНАЛ", "scan_btn": "🚀 ПОШУК УГОД", "click_deal": "Натисни на угоду",
+            "premium": "👑 Преміум (Податок 6.5%)", "min_profit": "Мін. Профіт:", "max_age": "Свіжість (хв):", "min_vol": "Мін. Продажів:",
+            "tier": "Тир:", "enchant": "Зачар:", "categories": "Категорії:", "btn_all": "Все", "btn_none": "Скинути",
+            "tab_flip": "🔄 ФЛІП (В одному місті)", "tab_trans": "🚚 ПЕРЕВЕЗЕННЯ (Маршрути)",
+            "th_item": "Предмет", "th_city": "Місто", "th_route": "Маршрут", "th_buy": "Купити", "th_sell": "Продати",
+            "th_buy_here": "Купити тут", "th_sell_there": "Продати там", "th_profit": "💰 Профіт", "th_vol": "📦 Шт/Д", "th_time": "🕒 Час"
+        }
+    };
+
+    const catConfig = [
+        { id: "melee", val: "MAIN_DAGGER, 2H_DAGGER_KATANA, MAIN_SWORD, 2H_SWORD, 2H_CLAYMORE, 2H_DUALSWORD, MAIN_AXE, 2H_AXE, 2H_HALBERD, MAIN_SPEAR, 2H_GLAIVE, MAIN_HAMMER, 2H_HAMMER, 2H_POLEHAMMER, MAIN_MACE, 2H_MACE, 2H_FLAIL, 2H_QUARTERSTAFF", en: "Melee", ru: "Оружие ближнего боя", uk: "Зброя ближнього бою" },
+        { id: "magic", val: "MAIN_HOLYSTAFF, 2H_HOLYSTAFF, MAIN_FIRESTAFF, 2H_FIRESTAFF, MAIN_FROSTSTAFF, 2H_FROSTSTAFF, MAIN_ARCANESTAFF, 2H_ARCANESTAFF, MAIN_CURSEDSTAFF, 2H_CURSEDSTAFF, MAIN_NATURESTAFF, 2H_NATURESTAFF", en: "Magic", ru: "Магическое оружие", uk: "Магічна зброя" },
+        { id: "ranged", val: "2H_BOW, 2H_LONGBOW, 2H_CROSSBOW", en: "Ranged", ru: "Оружие дальнего боя", uk: "Зброя дальнього бою" },
+        { id: "offhand", val: "OFF_SHIELD, OFF_TORCH, OFF_HORN, OFF_TOME", en: "Off-Hand", ru: "Левая рука", uk: "Ліва рука" },
+        { id: "head", val: "HEAD_PLATE_SET1, HEAD_LEATHER_SET1, HEAD_CLOTH_SET1", en: "Head", ru: "Голова", uk: "Голова" },
+        { id: "armor", val: "ARMOR_PLATE_SET1, ARMOR_LEATHER_SET1, ARMOR_CLOTH_SET1", en: "Armor", ru: "Доспехи", uk: "Обладунки" },
+        { id: "shoes", val: "SHOES_PLATE_SET1, SHOES_LEATHER_SET1, SHOES_CLOTH_SET1", en: "Shoes", ru: "Обувь", uk: "Взуття" },
+        { id: "accessories", val: "BAG, CAPE", en: "Accessories", ru: "Аксессуары", uk: "Аксесуари" },
+        { id: "mounts", val: "MOUNT_HORSE, MOUNT_OX, MOUNT_GIANTSTAG_BABY, MOUNT_SWIFTCLAW, MOUNT_DIREWOLF", en: "Mounts", ru: "Ездовые животные", uk: "Їздові тварини" },
+        { id: "consumables", val: "MEAL_STEW, MEAL_OMELETTE, MEAL_PIE, POTION_HEAL, POTION_RESIST", en: "Consumables", ru: "Расходники", uk: "Витратні матеріали" },
+        { id: "resources", val: "WOOD, ORE, FIBER, HIDE, ROCK", en: "Resources", ru: "Ресурсы", uk: "Ресурси" },
+        { id: "materials", val: "PLANKS, METALBAR, LEATHER, CLOTH, STONEBLOCK", en: "Materials", ru: "Материалы", uk: "Матеріали" }
+    ];
+
+    let currentLang = 'ru';
+
+    function setLang(lang) {
+        currentLang = lang;
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if(dict[lang][key]) el.innerText = dict[lang][key];
+        });
+        renderCategories();
+    }
+
+    function renderCategories() {
+        const container = document.getElementById('categories-container');
+        const savedStates = {};
+        document.querySelectorAll('.cat-checkbox').forEach(cb => { savedStates[cb.id] = cb.checked; });
+        container.innerHTML = '';
+        catConfig.forEach(cat => {
+            let div = document.createElement('div');
+            div.className = "cat-group bg-tertiary";
+            const isChecked = savedStates[`chk_${cat.id}`] !== undefined ? savedStates[`chk_${cat.id}`] : true;
+            div.innerHTML = `
+                <div class="form-check d-flex align-items-center gap-2 m-0">
+                    <input class="form-check-input cat-checkbox m-0 border-secondary" type="checkbox" value="${cat.val}" ${isChecked ? 'checked' : ''} id="chk_${cat.id}" style="cursor:pointer;">
+                    <label class="form-check-label m-0" style="cursor: pointer; user-select: none;" for="chk_${cat.id}">${cat[currentLang]}</label>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    window.onload = () => { setLang('ru'); };
+
+    function toggleCats(state) { document.querySelectorAll('.cat-checkbox').forEach(cb => cb.checked = state); }
+
+    let sortDirections = {};
+    function parseTimeForSort(timeStr) {
+        if (!timeStr) return 999999;
+        if (timeStr.includes('s')) return parseInt(timeStr);
+        if (timeStr.includes('m')) return parseInt(timeStr) * 60;
+        if (timeStr.includes('h')) return parseInt(timeStr) * 3600;
+        return 999999;
+    }
+
+    function sortTable(tableBodyId, colIndex, isNumeric, isTime = false) {
+        const tbody = document.getElementById(tableBodyId);
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        const key = tableBodyId + '-' + colIndex;
+        const direction = sortDirections[key] === 'asc' ? 'desc' : 'asc';
+        sortDirections[key] = direction;
+
+        const headers = tbody.parentElement.querySelectorAll('th');
+        headers.forEach(th => th.classList.remove('asc', 'desc'));
+        headers[colIndex].classList.add(direction);
+
+        rows.sort((a, b) => {
+            let cellA = a.cells[colIndex].innerText.trim();
+            let cellB = b.cells[colIndex].innerText.trim();
+
+            if (isTime) {
+                return direction === 'asc' ? parseTimeForSort(cellA) - parseTimeForSort(cellB) : parseTimeForSort(cellB) - parseTimeForSort(cellA);
+            } else if (isNumeric) {
+                let valA = parseFloat(cellA.replace(/[^0-9.-]+/g, "")) || 0;
+                let valB = parseFloat(cellB.replace(/[^0-9.-]+/g, "")) || 0;
+                return direction === 'asc' ? valA - valB : valB - valA;
+            } else {
+                if (cellA < cellB) return direction === 'asc' ? -1 : 1;
+                if (cellA > cellB) return direction === 'asc' ? 1 : -1;
+                return 0;
+            }
+        });
+        tbody.innerHTML = '';
+        rows.forEach(row => tbody.appendChild(row));
+    }
+
+    function getCityClass(cityStr) {
+        let lower = cityStr.toLowerCase();
+        if(lower.includes('martlock')) return 'city-martlock';
+        if(lower.includes('lymhurst')) return 'city-lymhurst';
+        if(lower.includes('bridgewatch')) return 'city-bridgewatch';
+        if(lower.includes('thetford')) return 'city-thetford';
+        if(lower.includes('fortsterling')) return 'city-fortsterling';
+        if(lower.includes('caerleon')) return 'city-caerleon';
+        return '';
+    }
+
+    async function startScan() {
+        const btn = document.getElementById('scanBtn');
+        btn.disabled = true;
+        btn.innerText = "⏳ ...";
+        document.getElementById('flipTable').innerHTML = "<tr><td colspan='8' class='py-4'>Loading / Загрузка...</td></tr>";
+        document.getElementById('transportTable').innerHTML = "<tr><td colspan='8' class='py-4'>Loading / Загрузка...</td></tr>";
+
+        const hasPremium = document.getElementById('premiumCheck').checked;
+        const tiers = Array.from(document.querySelectorAll('#tiers input:checked')).map(cb => cb.value);
+        const enchants = Array.from(document.querySelectorAll('#enchants input:checked')).map(cb => cb.value);
+        const minProfit = document.getElementById('min_profit').value;
+        const maxAge = document.getElementById('max_age').value;
+        const minVol = document.getElementById('min_vol').value;
+        
+        let catArray = [];
+        document.querySelectorAll('.cat-checkbox:checked').forEach(cb => {
+            catArray = catArray.concat(cb.value.split(',').map(s => s.trim()));
+        });
+
+        if (catArray.length === 0) {
+            alert("Выберите категорию / Select category!");
+            btn.disabled = false; btn.innerText = dict[currentLang]['scan_btn'];
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    has_premium: hasPremium, categories: catArray, tiers: tiers, enchants: enchants, 
+                    min_profit: minProfit, max_age: maxAge, min_volume: minVol
+                })
+            });
+
+            const data = await response.json();
+            if(data.error) throw new Error(data.error);
+
+            renderTable('flipTable', data.flip, true);
+            renderTable('transportTable', data.transport, false);
+
+            document.querySelectorAll('th.sortable').forEach(th => th.classList.remove('asc', 'desc'));
+
+        } catch (error) {
+            document.getElementById('flipTable').innerHTML = "<tr><td colspan='8' class='text-danger py-4'>Server Error / Ошибка Сервера</td></tr>";
+        }
+
+        btn.disabled = false;
+        btn.innerText = dict[currentLang]['scan_btn'];
+    }
+
+    function renderTable(tableId, deals, isFlip) {
+        const table = document.getElementById(tableId);
+        table.innerHTML = "";
+
+        if(deals.length === 0) {
+            table.innerHTML = `<tr><td colspan='8' class='text-muted py-4'>Empty / Пусто</td></tr>`;
+            return;
+        }
+
+        deals.forEach((deal, index) => {
+            let row = document.createElement('tr');
+            row.style.animation = `slideIn 0.2s ease-out forwards`;
+            row.style.animationDelay = `${index * 0.02}s`;
+            row.style.opacity = '0';
+            
+            // Раскраска фона в зависимости от города (только для флипа)
+            if (isFlip) {
+                row.className = getCityClass(deal.city);
+            }
+            
+            let isGold = deal.perc >= 20.0;
+            // Делаем текст профита и % золотым, если сделка топовая
+            let profitClass = isGold ? "profit-gold" : "text-success fw-bold";
+            let percClass = isGold ? "profit-gold" : "fw-bold";
+            
+            row.onclick = () => showItem(deal.id, deal.item);
+            row.ondblclick = () => copyItem(deal.item);
+            
+            let routeOrCity = isFlip ? deal.city : `<span class="badge bg-primary text-white rounded-pill px-2 py-1">${deal.route}</span>`;
+            
+            row.innerHTML = `
+                <td class="text-start fs-6">${deal.item}</td>
+                <td>${routeOrCity}</td>
+                <td class="text-danger fw-bold">${deal.buy}</td>
+                <td class="text-info fw-bold">${deal.sell}</td>
+                <td class="${profitClass}">+${deal.profit}</td>
+                <td class="${percClass}">${deal.perc}% ${isGold ? '🔥' : ''}</td>
+                <td class="text-warning fw-bold">${deal.vol}</td>
+                <td class="text-muted">${deal.time}</td>
+            `;
+            table.appendChild(row);
+        });
+    }
+
+    function showItem(itemId, itemName) {
+        document.getElementById('item-name').innerText = itemName;
+        const img = document.getElementById('item-image');
+        img.style.animation = 'none';
+        img.offsetHeight;
+        img.style.animation = null;
+        img.src = `https://render.albiononline.com/v1/item/${itemId}.png?size=150`;
+        img.style.display = "block";
+    }
+
+    function copyItem(itemName) {
+        const cleanName = itemName.split(" (.")[0];
+        navigator.clipboard.writeText(cleanName);
+        
+        const nameLabel = document.getElementById('item-name');
+        nameLabel.innerText = "✅ Скопировано! / Copied!";
+        nameLabel.style.color = "#00e676";
+        setTimeout(() => {
+            nameLabel.innerText = itemName;
+            nameLabel.style.color = null;
+        }, 1500);
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
